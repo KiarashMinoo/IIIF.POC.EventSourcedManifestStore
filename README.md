@@ -68,6 +68,10 @@ This proof of concept is built on IIIF Manifest Serializer for .NET:
 
 https://github.com/KiarashMinoo/IIIF.Manifest.Serializer.Net
 
+## Author
+
+Built by [Ahmad Kiarash Minoo](https://kiarashminoo.com/). Read the [IIIF.Manifest.Serializer.Net overview](https://kiarashminoo.com/projects/iiif-manifest-serializer-net/).
+
 ## License
 
 This repository is free to use.

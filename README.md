@@ -74,4 +74,4 @@ Built by [Ahmad Kiarash Minoo](https://kiarashminoo.com/). Read the [IIIF.Manife
 
 ## License
 
-This repository is free to use.
+This repository is open source under the [MIT License](LICENSE).

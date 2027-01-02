@@ -177,6 +177,33 @@ public sealed class ManifestApplicationService(
                 targetVersion));
     }
 
+    /// <summary>
+    ///     Current state for the public Manifest endpoint, which identifies a Manifest by its stream key.
+    ///     The JSON is <c>null</c> when the Manifest was deleted.
+    /// </summary>
+    public async Task<PublishedManifest?> GetPublishedAsync(
+        string streamKey,
+        CancellationToken cancellationToken)
+    {
+        var loaded =
+            await eventStore.LoadStreamAsync(
+                ManifestStreamName.ForKey(streamKey),
+                maxRevision: null,
+                cancellationToken);
+
+        if (loaded?.Aggregate.Manifest is not { } manifest)
+            return null;
+
+        return new PublishedManifest(
+            manifest.Id,
+            loaded.Aggregate.IsDeleted
+                ? null
+                : IiifSerializer.Serialize(
+                    manifest,
+                    new IiifSerializerOptions(
+                        IiifPresentationVersion.V3_0)));
+    }
+
     public async Task<OperationResult> MutateAsync(
         string manifestId,
         ulong expectedRevision,

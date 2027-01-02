@@ -11,7 +11,7 @@
 
 ## Overview
 
-This folder holds the plain data types that cross the boundary between the Razor Pages and `Services.ManifestApplicationService`: two form-input models with validation attributes, two read view models handed back to the pages, one result type for command outcomes, and the `ManifestMutation` enum that identifies which command a Details-page form is submitting. None of these types contain behavior — they exist to give the page models and the service a typed, non-`Domain.Events` vocabulary to pass state across the boundary.
+This folder holds the plain data types that cross the boundary between the Razor Pages and `Services.ManifestApplicationService`: two form-input models with validation attributes, two read view models handed back to the pages, one record for the public Manifest endpoint, one result type for command outcomes, and the `ManifestMutation` enum that identifies which command a Details-page form is submitting. None of these types contain behavior — they exist to give the page models and the service a typed, non-`Domain.Events` vocabulary to pass state across the boundary.
 
 ## Files
 
@@ -22,6 +22,7 @@ This folder holds the plain data types that cross the boundary between the Razor
 | `ManifestMutation.cs` | `ManifestMutation` | 10 | Identifies which Details-page command a posted form represents. |
 | `ManifestDetailsView.cs` | `ManifestDetailsView` | 14 | Read view model rendered by the Details page. |
 | `ManifestTimelineEventView.cs` | `ManifestTimelineEventView` | 11 | Read view model rendered by the Timeline page, one per stored event. |
+| `PublishedManifest.cs` | `PublishedManifest` | 5 | Current JSON of one Manifest for the public endpoint. |
 | `OperationResult.cs` | `OperationResult` | 14 | Outcome of an import, mutate, or delete command. |
 
 ## Types & members
@@ -33,6 +34,7 @@ This folder holds the plain data types that cross the boundary between the Razor
 | `ManifestMutation` | enum | Which Details-page command was submitted. | — | `RenameManifest`, `ToggleRights`, `IncreaseFirstCanvasHeight`, `AddCanvas`, `RemoveLastCanvas` |
 | `ManifestDetailsView` | sealed record | Everything the Details page renders. | — | `ManifestId`, `Label`, `SourceVersion`, `Revision`, `IsDeleted`, `StreamName`, `Presentation3Json`, `CanvasCount`, `EventCount`, `IsHistorical` |
 | `ManifestTimelineEventView` | sealed record | One row on the Timeline page. | — | `Revision`, `EventId`, `EventType`, `OccurredAtUtc`, `RawJson`, `Audit` |
+| `PublishedManifest` | sealed record | Public Manifest JSON, `null` once deleted. | — | `ManifestId`, `Presentation3Json` |
 | `OperationResult` | sealed class | Command outcome. | — | `Succeeded`, `ConcurrencyConflict`, `Error`, `ManifestId`, `Revision` |
 
 ### ManifestImportInput
@@ -106,6 +108,7 @@ graph LR
     MDV[ManifestDetailsView] --> DET
     MDV --> DEL[Pages.Manifests.DeleteModel]
     MTV[ManifestTimelineEventView] --> TL[Pages.Manifests.TimelineModel]
+    PM[PublishedManifest] --> EP[Endpoints.IiifEndpoints]
     OR[OperationResult] --> IDX
     OR --> CRT
     OR --> DET

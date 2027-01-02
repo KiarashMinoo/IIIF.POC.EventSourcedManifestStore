@@ -18,12 +18,13 @@ This repository publishes generated documentation under [`docs/README.md`](docs/
 
 - Domain `Types:1` `Files:1` `Diagrams:✓`
   - Events `Types:12` `Files:12` `Diagrams:✓`
-- Infrastructure `Types:5` `Files:5` `Diagrams:✓`
-- Models `Types:6` `Files:6` `Diagrams:✓`
+- Endpoints `Types:1` `Files:1` `Diagrams:✓`
+- Infrastructure `Types:7` `Files:7` `Diagrams:✓`
+- Models `Types:7` `Files:7` `Diagrams:✓`
 - Pages `Types:2` `Files:6` `Diagrams:✓`
   - Manifests `Types:4` `Files:8` `Diagrams:✓`
   - Shared `Types:0` `Files:1` `Diagrams:✗`
-- Services `Types:3` `Files:3` `Diagrams:✓`
+- Services `Types:7` `Files:7` `Diagrams:✓`
 
 **Last generated:** 12 August 2026
 
@@ -61,6 +62,10 @@ Then restore and run the application:
 dotnet restore
 dotnet run
 ```
+
+## Change feed
+
+`http://localhost:5000/iiif/discovery/activity.json` is an [IIIF Change Discovery API 1.0](https://iiif.io/api/discovery/1.0/) feed of everything that happened to the stored Manifests: imports as `Create`, changes as `Update`, and deletions as `Delete`. A harvester follows its pages to keep a copy or an index up to date. The feed answers 404 until the first Manifest is imported. See [docs/Endpoints](docs/Endpoints/README.md).
 
 ## Core SDK
 

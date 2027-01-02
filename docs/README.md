@@ -19,8 +19,8 @@ Three files sit directly in the project root, outside every area documented belo
 
 | File | Responsibility |
 |---|---|
-| `Program.cs` | Reads `KurrentDB:ConnectionString` from configuration, constructs the singleton `KurrentDBClient`, registers `ManifestEventSerializer` (singleton), `KurrentManifestEventStore` and `ManifestApplicationService` (both scoped), and wires up Razor Pages with the standard HTTPS-redirection/HSTS/exception-handler middleware. |
-| `appsettings.json` | Holds `KurrentDB:ConnectionString` (`kurrentdb://localhost:2113?tls=false` by default) and standard ASP.NET Core logging configuration. |
+| `Program.cs` | Reads `KurrentDB:ConnectionString` from configuration, constructs the singleton `KurrentDBClient`, registers `ManifestEventSerializer` (singleton), `KurrentManifestEventStore` and `ManifestApplicationService` (both scoped), registers the change-feed services, CORS, and response compression for `/iiif`, and wires up Razor Pages and the JSON endpoints with the standard HTTPS-redirection/HSTS/exception-handler middleware. |
+| `appsettings.json` | Holds `KurrentDB:ConnectionString` (`kurrentdb://localhost:2113?tls=false` by default), `Discovery:PageSize` (50), and standard ASP.NET Core logging configuration. |
 | `compose.yaml` | Defines a single `kurrentdb` service (container name `iiif-kurrentdb`, image `docker.kurrent.io/kurrent-latest/kurrentdb:latest`) for local development: one insecure, single-node cluster with standard projections and AtomPub-over-HTTP enabled, port `2113` published, and named volumes for its data and log directories. |
 
 `Program.cs` fails fast with an `InvalidOperationException` if `KurrentDB:ConnectionString` is missing, rather than falling back to a default at startup.
@@ -29,12 +29,13 @@ Three files sit directly in the project root, outside every area documented belo
 
 - [Domain](Domain/README.md) — `ManifestAggregate`, the type that replays events onto a live SDK `Manifest`.
   - [Events](Domain/Events/README.md) — the domain event records, the stable event-type-name mapping, and the SDK ChangeSet audit records.
-- [Infrastructure](Infrastructure/README.md) — `KurrentManifestEventStore`, `ManifestEventSerializer`, and `ManifestStreamName`; the only folder that talks to `KurrentDBClient`.
+- [Endpoints](Endpoints/README.md) — the public JSON routes: the IIIF Change Discovery feed and the Manifests it points to.
+- [Infrastructure](Infrastructure/README.md) — `KurrentManifestEventStore`, `KurrentManifestActivityLog`, `ManifestEventSerializer`, and `ManifestStreamName`; the only folder that talks to `KurrentDBClient`.
 - [Models](Models/README.md) — bound input types, read view models, and the command-result type shared between Pages and Services.
 - [Pages](Pages/README.md) — the Razor Pages root: `Index`, `Error`, and the shared layout/view configuration.
   - [Manifests](Pages/Manifests/README.md) — `Create`, `Details`, `Timeline`, and `Delete`, the pages for one Manifest.
   - [Shared](Pages/Shared/README.md) — the layout every page renders into.
-- [Services](Services/README.md) — `ManifestApplicationService`, the single entry point every page calls.
+- [Services](Services/README.md) — `ManifestApplicationService`, the single entry point every page calls, and `ChangeDiscoveryService`, which builds the change feed.
 
 ## Diagrams
 
@@ -43,6 +44,7 @@ Three files sit directly in the project root, outside every area documented belo
 ```mermaid
 graph TD
     Pages["Pages / Pages.Manifests"] --> Services["Services.ManifestApplicationService"]
+    Endpoints["Endpoints.IiifEndpoints"] --> Services
     Services --> Infrastructure["Infrastructure.KurrentManifestEventStore"]
     Infrastructure --> KurrentDB[("KurrentDB stream")]
     Infrastructure --> Domain["Domain.ManifestAggregate"]

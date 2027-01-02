@@ -15,9 +15,9 @@ This folder holds the one shared Razor layout every page renders into. It has no
 
 | File | Primary type(s) | LOC (approx) | Responsibility |
 |---|---|---|---|
-| `_Layout.cshtml` | — | 31 | Page shell: `<head>`, header with navigation, a `TempData["StatusMessage"]` banner, and the footer. |
+| `_Layout.cshtml` | — | 32 | Page shell: `<head>`, header with navigation, a `TempData["StatusMessage"]` banner, and the footer. |
 
-`_Layout.cshtml` sets the page `<title>` from `ViewData["Title"]`, links `wwwroot/css/site.css`, renders a header with links to `/Index` (Open Manifest) and `/Manifests/Create` (Import Manifest), renders `@RenderBody()` inside a `<main class="shell">`, and shows any `TempData["StatusMessage"]` set by the previous request — this is how `Create`, `Details`, and `Delete` surface their command results after a redirect.
+`_Layout.cshtml` sets the page `<title>` from `ViewData["Title"]`, links `wwwroot/css/site.css`, renders a header with links to `/Index` (Open Manifest), the change feed (`/iiif/discovery/activity.json`), and `/Manifests/Create` (Import Manifest), renders `@RenderBody()` inside a `<main class="shell">`, and shows any `TempData["StatusMessage"]` set by the previous request — this is how `Create`, `Details`, and `Delete` surface their command results after a redirect.
 
 ## Diagrams
 

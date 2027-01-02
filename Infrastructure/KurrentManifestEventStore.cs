@@ -9,14 +9,20 @@ public sealed class KurrentManifestEventStore(
     KurrentDBClient client,
     ManifestEventSerializer serializer)
 {
-    public async Task<LoadedManifestStream?> LoadAsync(
+    public Task<LoadedManifestStream?> LoadAsync(
         string manifestId,
+        ulong? maxRevision,
+        CancellationToken cancellationToken) =>
+        LoadStreamAsync(
+            ManifestStreamName.For(manifestId),
+            maxRevision,
+            cancellationToken);
+
+    public async Task<LoadedManifestStream?> LoadStreamAsync(
+        string streamName,
         ulong? maxRevision,
         CancellationToken cancellationToken)
     {
-        var streamName =
-            ManifestStreamName.For(manifestId);
-
         var read =
             client.ReadStreamAsync(
                 Direction.Forwards,

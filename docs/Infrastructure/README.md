@@ -23,6 +23,8 @@ This folder is the only place in the application that talks to KurrentDB. `Manif
 | `KurrentManifestEventStore.cs` | `KurrentManifestEventStore` | 114 | Reads a Manifest's stream into a `ManifestAggregate`, and appends new or expected-revision events. |
 | `ManifestEventSerializer.cs` | `ManifestEventSerializer` | 142 | Serializes domain events into `EventData`; deserializes stored bytes back into typed events plus audit. |
 | `ManifestStreamName.cs` | `ManifestStreamName` | 20 | Derives the deterministic `iiif-manifest-{sha256(manifestId)}` stream name. |
+| `KurrentManifestActivityLog.cs` | `KurrentManifestActivityLog` | 123 | Counts and reads the events of all Manifests, in commit order, for the change feed. |
+| `ManifestActivityRecord.cs` | `ManifestActivityRecord` | 7 | One event as the change feed needs it. |
 | `LoadedManifestStream.cs` | `LoadedManifestStream` | 8 | Result of a successful stream load: stream name, replayed aggregate, and timeline. |
 | `DeserializedManifestEvent.cs` | `DeserializedManifestEvent` | 8 | Result of deserializing one stored event: type, data, audit, and pretty-printed JSON. |
 
@@ -32,7 +34,9 @@ This folder is the only place in the application that talks to KurrentDB. `Manif
 |---|---|---|---|---|
 | `KurrentManifestEventStore` | sealed class | Stream-level read/append operations for one Manifest. | — | `LoadAsync`, `AppendNewAsync`, `AppendAsync` |
 | `ManifestEventSerializer` | sealed class | Domain event ↔ KurrentDB event-body conversion. | — | `Serialize`, `Deserialize` |
-| `ManifestStreamName` | static class | Stream-name derivation. | — | `For(string manifestId)` |
+| `ManifestStreamName` | static class | Stream-name derivation. | — | `For(string manifestId)`, `ForKey(string key)`, `KeyOf(string streamName)`, `AllManifests` |
+| `KurrentManifestActivityLog` | sealed class | Cross-Manifest event reads. | — | `CountAsync`, `ReadAsync` |
+| `ManifestActivityRecord` | sealed record | One event for the change feed. | — | `StreamKey`, `ManifestId`, `EventType`, `CommittedAtUtc` |
 | `LoadedManifestStream` | sealed record | Stream name + aggregate + timeline. | — | `StreamName`, `Aggregate`, `Timeline` |
 | `DeserializedManifestEvent` | sealed record | One deserialized stored event. | — | `EventType`, `Data`, `Audit`, `RawJson` |
 
@@ -43,6 +47,7 @@ This folder is the only place in the application that talks to KurrentDB. `Manif
 - Constructor: `KurrentManifestEventStore(KurrentDBClient client, ManifestEventSerializer serializer)` — both dependencies are injected; registered as scoped in `Program.cs`.
 - Key methods:
   - `Task<LoadedManifestStream?> LoadAsync(string manifestId, ulong? maxRevision, CancellationToken)` — reads the stream forward from the start. Returns `null` if the stream does not exist, or if it exists but the aggregate never reached `Exists = true` (which does not happen in practice, since revision 0 is always the import event). When `maxRevision` is set, reading stops before applying any event whose revision exceeds it, which is how historical reconstruction works.
+  - `Task<LoadedManifestStream?> LoadStreamAsync(string streamName, ulong? maxRevision, CancellationToken)` — the same read for a caller that has the stream name instead of the Manifest id; `LoadAsync` delegates to it.
   - `Task AppendNewAsync(string manifestId, IManifestDomainEvent @event, SdkChangeSetAuditV1? audit, CancellationToken)` — appends with `StreamState.NoStream`, so the append fails if the stream already exists. Used only for the initial import event.
   - `Task AppendAsync(string manifestId, ulong expectedRevision, IManifestDomainEvent @event, SdkChangeSetAuditV1? audit, CancellationToken)` — appends with an explicit expected revision, KurrentDB's optimistic-concurrency check. Used for every event after the import.
 - Both append methods derive the stream name from `manifestId` via `ManifestStreamName.For` and serialize the event through the injected `ManifestEventSerializer` before calling `KurrentDBClient.AppendToStreamAsync`.
@@ -79,6 +84,16 @@ This folder is the only place in the application that talks to KurrentDB. `Manif
 - Namespace: `IIIF.POC.EventSourcedManifestStore.Infrastructure`
 - Key methods: `static string For(string manifestId)` — SHA-256-hashes the UTF-8 bytes of `manifestId`, lower-cases the hex digest, and returns `iiif-manifest-{hash}`.
 - The hash keeps arbitrary IIIF URI characters out of the physical KurrentDB stream name while remaining fully deterministic: the same Manifest URI always maps to the same stream. The URI itself is not discarded — it lives inside `ManifestImportedV1.ManifestId` and the reconstructed `Manifest.Id`.
+
+### KurrentManifestActivityLog
+
+- Kind: sealed class
+- Namespace: `IIIF.POC.EventSourcedManifestStore.Infrastructure`
+- Registered as a singleton in `Program.cs`, because it caches which Manifest id each stream belongs to.
+- Reads `$ce-iiif`, the stream KurrentDB's `$by_category` system projection builds from every stream whose name starts with `iiif-`. Its event numbers are contiguous from zero, so a feed page is one bounded read. A future stream with that prefix would also land there, and `ManifestStreamName.KeyOf` would reject it.
+- Key methods:
+  - `Task<long> CountAsync(CancellationToken)` — the last event number plus one, or 0 when the stream does not exist.
+  - `Task<IReadOnlyList<ManifestActivityRecord>> ReadAsync(long start, int count, CancellationToken)` — resolves the links from `start` onward. Only the import event holds the Manifest id, so for other events it reads the first event of the Manifest's stream once and caches the id.
 
 ### LoadedManifestStream
 
